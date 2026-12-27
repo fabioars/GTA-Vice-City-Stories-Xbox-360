@@ -1,3 +1,5 @@
+![GTA: Vice City Stories - Xbox 360](759189554-fd67bf09-5a38-4213-8360-6b89220ee1fc.png)
+
 # GTA: Vice City Stories for Xbox 360
 
 *[Leia em português](README.pt-BR.md)*
@@ -6,7 +8,13 @@ A native Xbox 360 port of the PSP game, running on the console with no emulator.
 
 **Port by BOXXY**
 
-> **No game files are included.** You need your own copy of the game. This repository holds only the port's code.
+> The source archive and documentation are in this repository. The packaged build is available under Releases. 60 fps and online play between consoles still need verification for this build.
+
+[Download the game](https://github.com/iamboxxybby/GTA-Vice-City-Stories-Xbox-360/releases/latest) | [Download source code](GTA-VCS-360-source.zip)
+
+## Installation
+
+Requires an Xbox 360 with RGH or JTAG. Extract the release archive, copy the entire `GTA Vice City Stories-XBOX 360` folder to the console's hard drive, and launch `default.xex`. On first launch, select a language.
 
 ![Driving through Ocean Beach](docs/city.jpg)
 
