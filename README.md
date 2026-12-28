@@ -2,7 +2,6 @@
 
 # GTA: Vice City Stories for Xbox 360
 
-*[Leia em português](README.pt-BR.md)*
 
 A native Xbox 360 port of the PSP game, running on the console with no emulator. The game's own program is translated to C, compiled for the 360, and joined to a new layer that takes the PSP's place and adds everything else: menus, split screen, multiplayer, online, lighting and more.
 
