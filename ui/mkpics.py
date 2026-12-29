@@ -1,5 +1,5 @@
 """Pictures of the game's menus redrawn for the Xbox 360 controller -> <out>/port.pak, and the controls page. ui/mkpics.py <RUNDATA in> <game folder>"""
-import sys,struct,re,numpy as np
+import sys,struct,re,numpy as np; sys.path.insert(0,'ui')
 from PIL import Image,ImageDraw,ImageFont
 B='/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'; COL=dict(Y=(236,180,20),X=(30,110,220),A=(70,170,50),B=(210,40,40)); src,out=sys.argv[1:3]
 LY=[4,18,32,46,60,74,88]; RY=[2,14,26,38,50,62,74,88]      # the labels' lines
@@ -42,8 +42,7 @@ def lines(side):      # on the 256 by 128 the lines have, the controller at 28,1
         q=[(a*S,b*S) for a,b in pts]; d.line(q,fill=(0,0,0,200),width=int(2.2*S),joint='curve'); d.line(q,fill=w,width=int(1.0*S),joint='curve'); r=2.0*S; d.ellipse((q[0][0]-r,q[0][1]-r,q[0][0]+r,q[0][1]+r),fill=w)
         (ax,ay),(bx,by)=q[-2:]; n=max(1e-6,((bx-ax)**2+(by-ay)**2)**.5); ux,uy=(bx-ax)/n,(by-ay)/n; L=3.4*S; d.polygon([(bx+ux*S,by+uy*S),(bx-ux*L-uy*L*.5,by-uy*L+ux*L*.5),(bx-ux*L+uy*L*.5,by-uy*L-ux*L*.5)],fill=w)
     return im
-def button(k,n=64):
-    m=n*8; im=Image.new('RGBA',(m,m),(0,0,0,0)); d=ImageDraw.Draw(im); d.ellipse((m*.06,m*.06,m*.94,m*.94),fill=(10,10,10,255)); d.ellipse((m*.11,m*.11,m*.89,m*.89),fill=tuple(min(255,int(c*1.25)+20) for c in COL[k])+(255,)); f=ImageFont.truetype(B,int(m*.56)); b=d.textbbox((0,0),k,font=f); d.text(((m-b[0]-b[2])/2,(m-b[1]-b[3])/2),k,font=f,fill='white'); return im
+def button(k,n=64): import mkbuttons; return mkbuttons.make('button_color_'+k.lower()).resize((n*8,n*8),Image.LANCZOS)      # the same pictures as everywhere else
 bg=lambda im,w,h: im.resize((w,h),Image.LANCZOS)
 PIC={0xb9340b83:bg(pad(),1024,512),0x7a9b08be:bg(lines(-1).crop((0,0,128*S,128*S)),512,512),0xdabe0fd4:bg(lines(1).crop((128*S,0,256*S,128*S)),512,512),0xab175186:bg(button('A'),64,64),0x186dc8da:bg(button('B'),64,64)}
 from PIL import ImageFilter,ImageEnhance

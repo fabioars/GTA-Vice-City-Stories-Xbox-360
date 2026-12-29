@@ -1,6 +1,7 @@
-"""The languages the disc does not have, out of the English text and /home/claude/vcs/tr/<pt|ru|jp>.json: ui/mklang.py <RUNDATA in> <game folder>"""
+"""The languages the disc does not have, out of the English text and translations/<pt|ru|jp|fil|pl>.json: ui/mklang.py <RUNDATA in> <game folder>"""
 import sys,os,json,re,unicodedata; sys.path.insert(0,'ui'); from gxt import *; import mktext
-T='/home/claude/vcs/tr/'; src,game=sys.argv[1:3]; out=game+'/PSP_GAME/USRDIR/RUNDATA/'
+T=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','translations','')      # the words of the languages the disc does not have
+src,game=sys.argv[1:3]; out=game+'/PSP_GAME/USRDIR/RUNDATA/'
 W={'pt':('PORTUGU',dict(ls='analógico esquerdo',rs='analógico direito',u='cima',d='baixo',l='esquerda',r='direita',a='e',o='ou',dp='direcional',click='analógico direito (apertar)',lc='analógico esquerdo (apertar)')),
 'ru':('RUSSIAN',dict(ls='левый стик',rs='правый стик',u='вверх',d='вниз',l='влево',r='вправо',a='и',o='или',dp='крестовина',click='правый стик (нажать)',lc='левый стик (нажать)')),
 'jp':('JAPANES',dict(ls='左スティック',rs='右スティック',u='上',d='下',l='左',r='右',a='と',o='または',dp='十字キー',click='右スティック(押す)',lc='左スティック(押す)')),

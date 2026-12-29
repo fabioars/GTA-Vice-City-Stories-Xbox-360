@@ -1,6 +1,7 @@
 // What each button does: the player's own choice (menu.cpp shows and changes it), turned into the usual layout before keys.cpp reads the pad.
 #include "port.h"
 #include "keys.h"
+#include "over.h"
 #include "../gen/protos.h"
 #include <algorithm>
 #include <math.h>
@@ -18,7 +19,7 @@ void keys_set(int act, u32 b) {      // the one that had the button takes what t
     g_key[act] = b; g_scheme = SCHEMES;
 }
 bool keys_fit() { for (int i = 0; i < KEYS; i++) if (g_key[i] > 0xffff || g_key[i] & (PAD_START | PAD_BACK)) return false; return g_key[C_GAS] && g_key[C_ENTER] && g_key[K_ENTER] && g_key[K_FIRE]; }
-std::string key_name(u32 m) { static const struct { u32 b; const char *n; } k[] = {{PAD_RT, "RT"}, {PAD_LT, "LT"}, {PAD_A, "A"}, {PAD_B, "B"}, {PAD_X, "X"}, {PAD_Y, "Y"}, {PAD_LB, "LB"}, {PAD_RB, "RB"}, {PAD_UP, "D-PAD ^"}, {PAD_DOWN, "D-PAD v"}, {PAD_LEFT, "D-PAD <"}, {PAD_RIGHT, "D-PAD >"}, {PAD_L3, "L3"}, {PAD_R3, "R3"}}; std::string o; for (auto &e : k) if (m & e.b) o += (o.empty() ? "" : " / ") + std::string(e.n); return o.empty() ? "-" : o; }
+std::string key_name(u32 m) { static const struct { u32 b; int n; } k[] = {{PAD_RT, BT_RT}, {PAD_LT, BT_LT}, {PAD_A, BT_A}, {PAD_B, BT_B}, {PAD_X, BT_X}, {PAD_Y, BT_Y}, {PAD_LB, BT_LB}, {PAD_RB, BT_RB}, {PAD_UP, BT_UP}, {PAD_DOWN, BT_DOWN}, {PAD_LEFT, BT_LEFT}, {PAD_RIGHT, BT_RIGHT}, {PAD_L3, BT_L3}, {PAD_R3, BT_R3}}; std::string o; for (auto &e : k) if (m & e.b) o += (o.empty() ? "" : " / ") + bt_text(e.n); return o.empty() ? "-" : o; }      // as pictures (over.h)
 
 static u32 ped() { return L32(0x48bde4b0u + L8(0x48bb1d60u + 7800) * 352); }
 Pad pad_usual(Ctx *c, u32 sp, const Pad &p) {      // BACK then changes the camera, up on the d-pad starts the side missions: what SELECT and up do for the game

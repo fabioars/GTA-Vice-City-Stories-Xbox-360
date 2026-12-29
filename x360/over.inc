@@ -20,10 +20,13 @@ static void ov_quad(Tex *t, const float (*q)[2], float u0, float v0, float u1, f
 void ov_rect(float x, float y, float w, float h, u32 c0, u32 c1) { float q[4][2] = {{x, y}, {x + w, y}, {x, y + h}, {x + w, y + h}}; ov_quad(&g_white, q, .5f, .5f, .5f, .5f, c0, c1); }
 static u32 utf(const char *&p) { u32 c = (u8)*p++; if (c >= 0xe0) c = (c & 15) << 12 | (p[0] & 63) << 6 | (p[1] & 63), p += 2; else if (c >= 0xc0) c = (c & 31) << 6 | (*p++ & 63); return c; }
 static int glyph(u32 c) { static std::unordered_map<u32, int> m; if (m.empty()) for (size_t i = 0; i < sizeof k_g / sizeof *k_g; i++) m[k_g[i].c] = i; auto i = m.find(c); return i == m.end() ? m['?'] : i->second; }
-float ov_width(const std::string &s, float px) { float w = 0; for (const char *p = s.c_str(); *p;) w += k_g[glyph(utf(p))].adv / 16.f; return w * px / LINE; }
+static Tex *button_(u32 k) { Tex &t = g_ownpic[k + 1]; if (!t.ok && !tex_make(t, 42, 42, kIcons[k])) return nullptr; return &t; }
+#define BUTTON(c) ((c) - 0xe000 < (u32)BT_N)      // a button among the letters (over.h); it is as high as the line and stands .94 of it wide
+float ov_width(const std::string &s, float px) { float w = 0; for (const char *p = s.c_str(); *p;) { u32 c = utf(p); w += BUTTON(c) ? LINE * .94f : k_g[glyph(c)].adv / 16.f; } return w * px / LINE; }
 void ov_text(float x, float y, float px, u32 c, const std::string &s, int al, float skew) {
     if (!g_font.ok) { std::vector<u32> o(FW * FH); for (u32 i = 0; i < o.size(); i++) o[i] = (u32)((k_font[i / 2] >> (i & 1 ? 0 : 4) & 15) * 17) << 24 | 0xffffff; if (!tex_make(g_font, FW, FH, o.data())) return; }
-    float k = px / LINE; if (al) x -= ov_width(s, px) * (al == 1 ? .5f : 1); for (const char *p = s.c_str(); *p;) { auto &g = k_g[glyph(utf(p))]; float w = g.w * k; float q[4][2] = {{x + skew * px, y}, {x + w + skew * px, y}, {x, y + px}, {x + w, y + px}}; ov_quad(&g_font, q, (float)g.x / FW, (float)g.y / FH, (float)(g.x + g.w) / FW, (float)(g.y + LINE) / FH, c, c); x += g.adv / 16.f * k; }
+    float k = px / LINE; if (al) x -= ov_width(s, px) * (al == 1 ? .5f : 1); for (const char *p = s.c_str(); *p;) { u32 ch = utf(p); if (BUTTON(ch)) { if (Tex *t = button_(ch - 0xe000)) { float z = px * .88f, by = y + px * .08f, q[4][2] = {{x, by}, {x + z, by}, {x, by + z}, {x + z, by + z}}; u32 w = c & 0xffffff ? c | 0xffffff : c; ov_quad(t, q, 0, 0, 1, 1, w, w); } x += px * .94f; continue; }      // in its own colours, but black where the text is a shadow
+        auto &g = k_g[glyph(ch)]; float w = g.w * k; float q[4][2] = {{x + skew * px, y}, {x + w + skew * px, y}, {x, y + px}, {x + w, y + px}}; ov_quad(&g_font, q, (float)g.x / FW, (float)g.y / FH, (float)(g.x + g.w) / FW, (float)(g.y + LINE) / FH, c, c); x += g.adv / 16.f * k; }
 }
 bool ov_pic(u32 id, float x, float y, float w, float h, u32 c) { Tex &t = g_ownpic[id]; if (!t.ok && !ours(t, id, 1, 1)) return false; float q[4][2] = {{x, y}, {x + w, y}, {x, y + h}, {x + w, y + h}}; ov_quad(&t, q, 0, 0, 1, 1, c, c); return true; }
 bool ov_raw(u32 id, u32 w, u32 h, const u32 *px) { Tex &t = g_ownpic[id]; if (t.ok && (t.w != w || t.h != h)) { later(t.b); g_tex_bytes -= t.b.size; t.ok = false; } return tex_make(t, w, h, px); }      // under the id for ov_pic
@@ -56,6 +59,6 @@ extern "C" void gfx_film_free(int n) {
     for (int k = 0; k < n; k++) ov_free(0x20000 + k), g_filmpx[k] = {};
 #endif
 }
-void ov_button(int k, float x, float y, float s) { Tex &t = g_ownpic[k + 1]; if (!t.ok && !tex_make(t, 42, 42, kIcons[k])) return; float q[4][2] = {{x, y}, {x + s, y}, {x, y + s}, {x + s, y + s}}; ov_quad(&t, q, 0, 0, 1, 1, ~0u, ~0u); }
+void ov_button(int k, float x, float y, float s) { Tex *t = button_(k); if (!t) return; float q[4][2] = {{x, y}, {x + s, y}, {x, y + s}, {x + s, y + s}}; ov_quad(t, q, 0, 0, 1, 1, ~0u, ~0u); }
 static void ov_run() { if (void (*f)() = g_overlay) { g_ot = &g_white; f(); ov_flush(); } }
 void ov_frame(void (*f)()) { begin(); g_ot = &g_white; ov_rect(0, 0, 1280, 720, 0xff000000, 0xff000000); f(); ov_flush(); present_(); }      // while the game itself draws nothing

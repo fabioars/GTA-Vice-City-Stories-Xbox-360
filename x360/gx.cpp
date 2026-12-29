@@ -80,13 +80,17 @@ int g_missing; static u32 g_ntex;
 struct Pic { u16 w, h; u32 at; }; static std::unordered_map<u32, Pic> g_pics; static std::vector<u8> g_pak;
 static u32 be(const u8 *p) { return p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3]; }
 static void pics_open() { FILE *f = fopen((g_root + "game/port.pak").c_str(), "rb"); if (!f) { LOG("no port.pak"); return; } setvbuf(f, nullptr, _IONBF, 0); fseek(f, 0, SEEK_END); g_pak.resize(ftell(f)); fseek(f, 0, SEEK_SET); fread(g_pak.data(), 1, g_pak.size(), f); fclose(f); for (u32 i = 0, n = be(&g_pak[4]); i < n; i++) { const u8 *q = &g_pak[8 + i * 16]; g_pics[be(q)] = {(u16)(be(q + 4) >> 16), (u16)be(q + 4), be(q + 8)}; } }
-static bool ours(Tex &t, u32 q, u32 w, u32 h) { auto i = g_pics.find(q); if (i == g_pics.end()) return false; const Pic &p = i->second; std::vector<u32> o(p.w * p.h); for (u32 k = 0; k < o.size(); k++) o[k] = be(&g_pak[p.at + k * 4]); if (!tex_make(t, p.w, p.h, o.data())) return false; t.w = w; t.h = h; return true; }
-// The game's text letters, twice as large, with the Xbox buttons where the PSP's were.
+static bool ours(Tex &t, u32 q, u32 w, u32 h) { auto i = g_pics.find(q); if (i == g_pics.end()) return false; const Pic &p = i->second; std::vector<u32> o(p.w * p.h); for (u32 k = 0; k < o.size(); k++) o[k] = be(&g_pak[p.at + k * 4]); if (!tex_make(t, p.w, p.h, o.data())) return false; t.w = w; t.h = q == 0x4253fa88 ? h * p.h / p.w : h; return true; }      // the game's first letters may be higher than the game's own: the row of the port's buttons (letters below)
+// The game's text letters, twice as large, with the Xbox buttons where the PSP's were. After them, in what is left of the last row and in a row more under it, the buttons the PSP did not have (rt/letters.cpp has their places and names, ui/mkbuttons.py the list).
+enum { LETTERS_H = 280 };      // how high the letters are, in the game's measure, with that row
 static bool letters(Tex &t) {
-    static const u16 at[4][2] = {{427, 414}, {0, 460}, {44, 460}, {88, 460}}; static std::vector<u32> o; o.resize(512 * 512); auto px = [&](int x, int y) { return g_px[(std::min(255, std::max(0, y))) * 256 + std::min(255, std::max(0, x))]; };
+    static const u16 at[23][3] = {{427, 414, 0}, {0, 460, 1}, {44, 460, 2}, {88, 460, 3}, {133, 460, 4}, {177, 460, 5}, {221, 460, 6}, {265, 460, 7}, {309, 460, 8}, {353, 460, 9}, {397, 460, 10}, {441, 460, 11},
+        {1, 513, 13}, {45, 513, 14}, {89, 513, 15}, {133, 513, 16}, {177, 513, 17}, {221, 513, 21}, {265, 513, 22}, {309, 513, 23}, {353, 513, 24}, {397, 513, 27}, {441, 513, 28}};
+    static std::vector<u32> o; o.assign(512 * LETTERS_H * 2, 0); auto px = [&](int x, int y) { return g_px[(std::min(255, std::max(0, y))) * 256 + std::min(255, std::max(0, x))]; };
     for (int y = 0; y < 512; y++) for (int x = 0; x < 512; x++) { int sx = (x - 1) >> 1, sy = (y - 1) >> 1, fx = x & 1 ? 1 : 3, fy = y & 1 ? 1 : 3; u32 p[4] = {px(sx, sy), px(sx + 1, sy), px(sx, sy + 1), px(sx + 1, sy + 1)}, v = 0; int w[4] = {(4 - fx) * (4 - fy), fx * (4 - fy), (4 - fx) * fy, fx * fy}, al = 0; for (int i = 0; i < 4; i++) al += (p[i] >> 24) * w[i]; for (int s = 0; s < 24 && al; s += 8) { int q = 0; for (int i = 0; i < 4; i++) q += (p[i] >> s & 255) * (p[i] >> 24) * w[i]; v |= (u32)(q / al) << s; } o[y * 512 + x] = v | (u32)(al / 16) << 24; }
-    for (int i = 0; i < 4; i++) for (int y = 0; y < 42; y++) for (int x = 0; x < 42; x++) o[(at[i][1] + y) * 512 + at[i][0] + x] = kIcons[i][y * 42 + x];
-    if (!tex_make(t, 512, 512, o.data())) return false; t.w = t.h = 256; return true;
+    for (int y = 460; y < 512; y++) for (int x = 132; x < 512; x++) o[y * 512 + x] = 0;
+    for (auto &a : at) for (int y = 0; y < 42; y++) for (int x = 0; x < 42; x++) o[(a[1] + y) * 512 + a[0] + x] = kIcons[a[2]][y * 42 + x];
+    if (!tex_make(t, 512, LETTERS_H * 2, o.data())) return false; t.w = 256; t.h = LETTERS_H; return true;
 }
 #include "../rt/port.h"
 static u32 alt_(u32 q) { return g_altfont ? q == g_alt[0].hash ? 1 : q == g_alt[1].hash ? 2 : q == g_alt[2].hash ? 3 : 0 : 0; }
@@ -404,7 +408,7 @@ static void prim(u32 d) {
         if (mapm == 1) { const float *z = M_tgen; float q[3]; u32 pm = R[0xc0] >> 8 & 3; if (pm == 0) q[0] = o.p[0], q[1] = o.p[1], q[2] = o.p[2]; else if (pm == 1) q[0] = o.u, q[1] = o.v, q[2] = 0; else q[0] = nn[0], q[1] = nn[1], q[2] = nn[2]; float x = q[0] * z[0] + q[1] * z[3] + q[2] * z[6] + z[9], y = q[0] * z[1] + q[1] * z[4] + q[2] * z[7] + z[10], w = q[0] * z[2] + q[1] * z[5] + q[2] * z[8] + z[11]; if (w != 0) x /= w, y /= w; o.u = x; o.v = y; }
     };
     auto emit = [&](const Vx &o) { m[0] = F2U(o.p[0]); m[1] = F2U(o.p[1]); m[2] = F2U(o.p[2]); m[3] = o.c; m[4] = F2U(o.u); m[5] = F2U(o.v); m += 6; };
-    bool letters_ = thr && tex && t->w == 256 && t->h == 256 && (R[0xc3] & 15) == 4;      // a letter does not take in the edges of its neighbours
+    bool letters_ = thr && tex && t->w == 256 && (t->h == 256 || t->h == LETTERS_H) && (R[0xc3] & 15) == 4;      // a letter does not take in the edges of its neighbours
     if (spr) { for (u32 i = 0; i + 1 < n; i += 2) { Vx a, b, q; get(i, a); get(i + 1, b); a.c = b.c; a.p[2] = b.p[2]; if (letters_) { float du = .5f / t->w, dv = .5f / t->h; if (b.u < a.u) du = -du; if (b.v < a.v) dv = -dv; a.u += du; b.u -= du; a.v += dv; b.v -= dv; } Vx c1 = b, c2 = b; c1.p[0] = a.p[0]; c1.u = a.u; c2.p[1] = a.p[1]; c2.v = a.v; if (thr && ((b.p[0] < a.p[0]) != (b.p[1] < a.p[1]))) std::swap(c1.u, c2.u), std::swap(c1.v, c2.v), c1.u = b.u, c1.v = a.v, c2.u = a.u, c2.v = b.v; emit(a); emit(c1); emit(c2); emit(c2); emit(c1); emit(b); } }
     else if (cut_) {
         static std::vector<Vx> in, res; static std::vector<std::array<float, 4>> q; static std::vector<u8> far_; static std::vector<s64> raw; res.clear(); const bool plain = pt == 2 && !lit && tt < 3 && (!ct || ct == 5 || ct == 7);      // whole numbers first and floats after: each the way the processor likes it
