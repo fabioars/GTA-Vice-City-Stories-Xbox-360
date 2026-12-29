@@ -1,0 +1,8 @@
+# the game's own program and what is made from it
+boot.elf
+gen/
+gen2/
+rt2/
+build*/
+__pycache__/
+.DS_Store

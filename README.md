@@ -7,9 +7,9 @@ A native Xbox 360 port of the PSP game, running on the console with no emulator.
 
 **Port by BOXXY**
 
-> The source archive and documentation are in this repository. The packaged build is available under Releases. 60 fps and online play between consoles still need verification for this build.
+> The source code and documentation are in this repository. The packaged build is available under Releases. 60 fps and online play between consoles still need verification for this build.
 
-[Download the game](https://github.com/iamboxxybby/GTA-Vice-City-Stories-Xbox-360/releases/latest) | [Download source code](GTA-VCS-360-source.zip)
+[Download the game](https://github.com/iamboxxybby/GTA-Vice-City-Stories-Xbox-360/releases/latest)
 
 ## Installation
 

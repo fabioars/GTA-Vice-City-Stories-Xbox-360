@@ -1,0 +1,42 @@
+GTA VICE CITY STORIES - XBOX 360 - CÓDIGO FONTE (v1.4.3)
+PORT XBOX 360 POR BOXXY
+
+COMO FUNCIONA
+O programa do jogo de PSP (boot.elf) é traduzido para C pelo recomp.py e compilado junto com o código do port, que faz o papel do PSP no Xbox 360 e acrescenta menus, multijogador e o resto.
+
+O QUE TEM EM CADA PASTA
+recomp.py, emit.py, hooks.py   o tradutor. hooks.py é a lista de funções do jogo que o port troca
+gen                            o jogo em C (feito pelo recomp.py; não edite, ele é refeito)
+rt                             o port: menus, salvamento, som, rota no mapa, multijogador, campanha em dois, System Link, online, línguas
+x360                           a parte do Xbox 360: gráficos (gx.cpp), entrada do programa, controles e tela (xbox.cpp), shaders, ícone
+ui                             programas que fazem as fontes, artes, ícone, mapa e textos da pasta game
+translations                   traduções feitas para o port (português, japonês, russo, filipino, polonês)
+hdtool                         programas que preparam as texturas HD
+sdk                            mudanças feitas no xsdk e o script que monta o compilador
+twin.py, twin.sh               fazem a segunda cópia do jogo, usada na tela dividida
+
+ONDE MEXER
+Menus e opções: rt/menu.cpp        Textos do port: rt/words*.inc
+Modos do multijogador: rt/match.inc e rt/match_ui.inc        Campanha em dois: rt/story.cpp e rt/coop.cpp
+Rota no mapa: rt/route.cpp        Gráficos: x360/gx.cpp        Versão: x360/xbox.cpp
+
+COMO COMPILAR (Linux, ou WSL no Windows)
+1. Instale: git, cmake (3.25 ou mais novo), python3, g++ e as ferramentas de compilar o GCC.
+2. Baixe o xsdk, na versão usada, e aplique as mudanças:
+     git clone https://github.com/xenosworks/xsdk.git ~/xsdk
+     cd ~/xsdk && git checkout 9e6de98f6b5d737bce0fecd2864edae94bdd2637
+     git apply <esta pasta>/sdk/xsdk-changes.patch
+   Depois compile o xsdk seguindo o README dele.
+3. Monte o compilador (demora bastante, só na primeira vez): copie sdk/build_local.sh para ~/xsdk/tools/toolchain e rode-o. Ele fica em ~/xsdk-gcc.
+4. Ponha o boot.elf nesta pasta. É o EBOOT.BIN do seu jogo (ULUS10160) descriptografado.
+5. Rode: bash build.sh
+   O resultado é build360/default.xex. Copie por cima do default.xex da pasta do jogo.
+Se o xsdk ou o compilador estiverem em outro lugar: XSDK=... XSDK_GCC=... bash build.sh
+
+O QUE NÃO ESTÁ AQUI
+Os arquivos do jogo e as texturas HD: eles já estão na pasta game do port.
+Alguns programas de ui, hdtool e tools têm caminhos de pasta fixos no começo e precisam ser ajustados. Eles não são necessários para compilar.
+O Makefile e o rt/linux.cpp são da versão de teste para PC (Linux).
+
+CÓDIGO DE OUTRAS PESSOAS
+rt/at3 (som ATRAC3, do PPSSPP/FFmpeg) e rt/film/pl_mpeg.h (vídeo) têm as licenças dos seus autores, assim como o xsdk. Se um dia publicar o código, mantenha os avisos deles.

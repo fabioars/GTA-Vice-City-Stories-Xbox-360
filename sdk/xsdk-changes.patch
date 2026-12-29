@@ -1,0 +1,43 @@
+diff --git a/include/xsdk/present.h b/include/xsdk/present.h
+index 9d56d5d..8c016a3 100644
+--- a/include/xsdk/present.h
++++ b/include/xsdk/present.h
+@@ -52,6 +52,7 @@ volatile uint32_t *xsdk_present_pixels(uint32_t address);
+ // through the kernel's swap, so while the Guide is open XAM draws it under the Guide in a surface of XAM's, which shows
+ // instead. XAM's drawing changes eDRAM: see XsdkGpuStats's system_draws.
+ void xsdk_present_end(void);
++void xsdk_present_set_interval(uint32_t swap_interval);
+ void xsdk_present_stats(XsdkPresentStats *stats);
+ // Waits for the queued frames to show, stops flipping, closes the display and frees the buffers.
+ void xsdk_present_close(void);
+diff --git a/src/present.c b/src/present.c
+index 89f7543..50d0263 100644
+--- a/src/present.c
++++ b/src/present.c
+@@ -325,3 +325,9 @@ void xsdk_present_close(void)
+ 		xsdk_gpu_free(present.buffers[i]);
+ 	present.open = false;
+ }
++
++// Each frame shows for this many vblanks from the next flip on.
++void xsdk_present_set_interval(uint32_t swap_interval)
++{
++	present.swap_interval = swap_interval;
++}
+diff --git a/tools/elf2xex.py b/tools/elf2xex.py
+index e58e8df..b7ee5f7 100644
+--- a/tools/elf2xex.py
++++ b/tools/elf2xex.py
+@@ -307,6 +307,12 @@ def title_database(name):
+ 
+ 
+ def add_title_name(image, headers_end, title_id, name):
++    # XDBF_FROM_PROGRAM: a database the program carries itself (its name and icon) is used where it lies.
++    own = image.find(b"XDBF\x00\x01\x00\x00\x00\x00\x00\x03")
++    if own >= 0:
++        used, = struct.unpack_from(">I", image, own + 12)
++        free, = struct.unpack_from(">I", image, own + 24 + 18 * 3)
++        return struct.pack(">I8sII", 4 + 16, f"{title_id:08X}".encode(), IMAGE_BASE + own, 24 + 18 * 3 + 8 + free)
+     database = title_database(name)
+     offset = align(headers_end, 16)
+     if offset + len(database) > TITLE_NAME_END:
